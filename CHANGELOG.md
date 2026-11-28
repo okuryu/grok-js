@@ -1,5 +1,7 @@
 # Changelog
 
+For release notes of v4.0.0 and later, see [GitHub Releases](https://github.com/okuryu/grok-js/releases). This file is no longer updated.
+
 ## [v3.3.0](https://github.com/honzahommer/grok-js/tree/v3.3.0) (2020-01-11)
 
 [Full Changelog](https://github.com/honzahommer/grok-js/compare/v3.2.4...v3.3.0)
