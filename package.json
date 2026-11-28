@@ -1,6 +1,6 @@
 {
   "name": "@okuryu/grok-js",
-  "version": "4.0.0-alpha.1",
+  "version": "5.0.0",
   "description": "Regular expression template library inspired by logstash grok filter module",
   "repository": "https://github.com/okuryu/grok-js.git",
   "bugs": {
