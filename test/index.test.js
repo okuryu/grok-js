@@ -36,6 +36,14 @@ describe('grok', () => {
       expect(pattern.parseSync('test worp')).to.deep.equal({ verb: 'test', testVariable: 'worp' });
     });
 
+    it('returns the same result when a pattern is reused, even with \\G', () => {
+      const patterns = grok.loadDefaultSync();
+      const pattern = patterns.createPattern('\\G(?<word>[a-z]+)');
+
+      expect(pattern.parseSync('test')).to.deep.equal({ word: 'test' });
+      expect(pattern.parseSync('test')).to.deep.equal({ word: 'test' });
+    });
+
     it('throws when the pattern is invalid', () => {
       const patterns = grok.loadDefaultSync();
       const pattern = patterns.createPattern('(unclosed');
