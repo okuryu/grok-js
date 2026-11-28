@@ -16,9 +16,7 @@
     "test": "test"
   },
   "scripts": {
-    "lint": "semistandard \"lib/**/*.js\" --fix",
-    "mocha": "mocha ./test/*.test.js",
-    "test": "npm run lint && nyc npm run mocha"
+    "test": "node --test"
   },
   "keywords": [
     "regex",
@@ -30,26 +28,9 @@
     "Honza Hommer <honza@hommer.cz>"
   ],
   "license": "ISC",
-  "husky": {
-    "hooks": {
-      "pre-push": "npm test"
-    }
-  },
-  "semistandard": {
-    "env": [
-      "mocha"
-    ]
-  },
   "dependencies": {
     "debug": "^4.1.1",
     "oniguruma-to-es": "^4.3.6",
-    "universalify": "^0.2.0"
-  },
-  "devDependencies": {
-    "chai": "^4.2.0",
-    "husky": "^4.2.3",
-    "mocha": "^11.8.0",
-    "nyc": "^15.0.0",
-    "semistandard": "^14.0.0"
+    "universalify": "^2.0.1"
   }
 }

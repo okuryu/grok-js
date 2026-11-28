@@ -1,11 +1,12 @@
-const expect = require('chai').expect;
+const assert = require('node:assert/strict');
+const { describe, it } = require('node:test');
+const path = require('node:path');
 const grok = require('../lib');
-const path = require('path');
 
 const testParse = (p, str, expected) => {
   const patterns = grok.loadDefaultSync();
 
-  expect(patterns.createPattern(p).parseSync(str)).to.be.eql(expected);
+  assert.deepEqual(patterns.createPattern(p).parseSync(str), expected);
 };
 
 describe('grok', () => {
@@ -17,20 +18,20 @@ describe('grok', () => {
         isDone = true;
       });
 
-      expect(isDone, 'was done immediately after return').to.be.false;
+      assert.equal(isDone, false, 'was done immediately after return');
     });
 
     it('resolves with a collection of all default patterns', async () => {
       const patterns = await grok.loadDefault();
 
-      expect(patterns).to.be.instanceOf(grok.GrokCollection);
-      expect(patterns.count()).to.equal(grok.loadDefaultSync().count());
+      assert.ok(patterns instanceof grok.GrokCollection);
+      assert.equal(patterns.count(), grok.loadDefaultSync().count());
     });
 
-    it('calls back with a collection of all default patterns', done => {
+    it('calls back with a collection of all default patterns', (t, done) => {
       grok.loadDefault((err, patterns) => {
-        expect(err).to.be.null;
-        expect(patterns.count()).to.equal(grok.loadDefaultSync().count());
+        assert.equal(err, null);
+        assert.equal(patterns.count(), grok.loadDefaultSync().count());
         done();
       });
     });
@@ -39,14 +40,15 @@ describe('grok', () => {
       const expected = grok.loadDefaultSync(['grok-patterns']).count();
       const patterns = await grok.loadDefault(['grok-patterns']);
 
-      expect(expected).to.be.above(0).and.below(grok.loadDefaultSync().count());
-      expect(patterns.count()).to.equal(expected);
+      assert.ok(expected > 0);
+      assert.ok(expected < grok.loadDefaultSync().count());
+      assert.equal(patterns.count(), expected);
     });
 
-    it('calls back with only the given modules', done => {
+    it('calls back with only the given modules', (t, done) => {
       grok.loadDefault(['grok-patterns'], (err, patterns) => {
-        expect(err).to.be.null;
-        expect(patterns.count()).to.equal(grok.loadDefaultSync(['grok-patterns']).count());
+        assert.equal(err, null);
+        assert.equal(patterns.count(), grok.loadDefaultSync(['grok-patterns']).count());
         done();
       });
     });
@@ -57,29 +59,29 @@ describe('grok', () => {
       const patterns = grok.loadDefaultSync();
       const pattern = patterns.createPattern('%{WORD:verb} %{WORD:adjective}');
 
-      expect(pattern.parseSync('test')).to.be.null;
+      assert.equal(pattern.parseSync('test'), null);
     });
 
     it('parses to attributes with uppercase in their names', () => {
       const patterns = grok.loadDefaultSync();
       const pattern = patterns.createPattern('%{WORD:verb} %{WORD:testVariable}');
 
-      expect(pattern.parseSync('test worp')).to.deep.equal({ verb: 'test', testVariable: 'worp' });
+      assert.deepEqual(pattern.parseSync('test worp'), { verb: 'test', testVariable: 'worp' });
     });
 
     it('returns the same result when a pattern is reused, even with \\G', () => {
       const patterns = grok.loadDefaultSync();
       const pattern = patterns.createPattern('\\G(?<word>[a-z]+)');
 
-      expect(pattern.parseSync('test')).to.deep.equal({ word: 'test' });
-      expect(pattern.parseSync('test')).to.deep.equal({ word: 'test' });
+      assert.deepEqual(pattern.parseSync('test'), { word: 'test' });
+      assert.deepEqual(pattern.parseSync('test'), { word: 'test' });
     });
 
     it('throws when the pattern is invalid', () => {
       const patterns = grok.loadDefaultSync();
       const pattern = patterns.createPattern('(unclosed');
 
-      expect(() => pattern.parseSync('test')).to.throw();
+      assert.throws(() => pattern.parseSync('test'));
     });
 
     it('should parse a simple custom pattern', () => {
@@ -222,7 +224,7 @@ describe('GrokCollection', () => {
         isDone = true;
       });
 
-      expect(isDone, 'was done immediately after return').to.be.false;
+      assert.equal(isDone, false, 'was done immediately after return');
     });
 
     it('resolves after loading the patterns', async () => {
@@ -230,15 +232,15 @@ describe('GrokCollection', () => {
 
       await coll.load(grokPatternsFile);
 
-      expect(coll.count()).to.equal(new grok.GrokCollection().loadSync(grokPatternsFile));
+      assert.equal(coll.count(), new grok.GrokCollection().loadSync(grokPatternsFile));
     });
 
-    it('calls back after loading the patterns', done => {
+    it('calls back after loading the patterns', (t, done) => {
       const coll = new grok.GrokCollection();
 
       coll.load(grokPatternsFile, err => {
-        expect(err).to.not.exist;
-        expect(coll.count()).to.be.above(0);
+        assert.ok(err == null);
+        assert.ok(coll.count() > 0);
         done();
       });
     });
@@ -253,12 +255,12 @@ describe('GrokCollection', () => {
         error = err;
       }
 
-      expect(error).to.have.property('code', 'ENOENT');
+      assert.equal(error.code, 'ENOENT');
     });
 
-    it('passes the error to the callback when the file cannot be read', done => {
+    it('passes the error to the callback when the file cannot be read', (t, done) => {
       new grok.GrokCollection().load(path.join(__dirname, 'does-not-exist'), err => {
-        expect(err).to.have.property('code', 'ENOENT');
+        assert.equal(err.code, 'ENOENT');
         done();
       });
     });
@@ -269,7 +271,7 @@ describe('GrokCollection', () => {
       const coll = new grok.GrokCollection();
       const result = coll.loadSync(require.resolve(path.resolve(__dirname, '../lib/patterns/grok-patterns')));
 
-      expect(result, 'should match number of loaded patterns').to.equal(coll.count());
+      assert.equal(result, coll.count(), 'should match number of loaded patterns');
     });
   });
 });
