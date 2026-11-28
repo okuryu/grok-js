@@ -19,6 +19,37 @@ describe('grok', () => {
 
       expect(isDone, 'was done immediately after return').to.be.false;
     });
+
+    it('resolves with a collection of all default patterns', async () => {
+      const patterns = await grok.loadDefault();
+
+      expect(patterns).to.be.instanceOf(grok.GrokCollection);
+      expect(patterns.count()).to.equal(grok.loadDefaultSync().count());
+    });
+
+    it('calls back with a collection of all default patterns', done => {
+      grok.loadDefault((err, patterns) => {
+        expect(err).to.be.null;
+        expect(patterns.count()).to.equal(grok.loadDefaultSync().count());
+        done();
+      });
+    });
+
+    it('loads only the given modules', async () => {
+      const expected = grok.loadDefaultSync(['grok-patterns']).count();
+      const patterns = await grok.loadDefault(['grok-patterns']);
+
+      expect(expected).to.be.above(0).and.below(grok.loadDefaultSync().count());
+      expect(patterns.count()).to.equal(expected);
+    });
+
+    it('calls back with only the given modules', done => {
+      grok.loadDefault(['grok-patterns'], (err, patterns) => {
+        expect(err).to.be.null;
+        expect(patterns.count()).to.equal(grok.loadDefaultSync(['grok-patterns']).count());
+        done();
+      });
+    });
   });
 
   describe('#parseSync()', () => {
@@ -180,6 +211,8 @@ describe('grok', () => {
 });
 
 describe('GrokCollection', () => {
+  const grokPatternsFile = path.resolve(__dirname, '../lib/patterns/grok-patterns');
+
   describe('load', () => {
     it('is asynchronous', () => {
       const coll = new grok.GrokCollection();
@@ -190,6 +223,44 @@ describe('GrokCollection', () => {
       });
 
       expect(isDone, 'was done immediately after return').to.be.false;
+    });
+
+    it('resolves after loading the patterns', async () => {
+      const coll = new grok.GrokCollection();
+
+      await coll.load(grokPatternsFile);
+
+      expect(coll.count()).to.equal(new grok.GrokCollection().loadSync(grokPatternsFile));
+    });
+
+    it('calls back after loading the patterns', done => {
+      const coll = new grok.GrokCollection();
+
+      coll.load(grokPatternsFile, err => {
+        expect(err).to.not.exist;
+        expect(coll.count()).to.be.above(0);
+        done();
+      });
+    });
+
+    it('rejects when the file cannot be read', async () => {
+      const coll = new grok.GrokCollection();
+      let error;
+
+      try {
+        await coll.load(path.join(__dirname, 'does-not-exist'));
+      } catch (err) {
+        error = err;
+      }
+
+      expect(error).to.have.property('code', 'ENOENT');
+    });
+
+    it('passes the error to the callback when the file cannot be read', done => {
+      new grok.GrokCollection().load(path.join(__dirname, 'does-not-exist'), err => {
+        expect(err).to.have.property('code', 'ENOENT');
+        done();
+      });
     });
   });
 
