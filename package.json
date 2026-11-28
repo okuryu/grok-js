@@ -8,16 +8,14 @@
   },
   "main": "lib/",
   "typings": "lib/index.d.ts",
+  "files": [
+    "lib"
+  ],
   "directories": {
     "lib": "lib",
     "test": "test"
   },
   "scripts": {
-    "release:patch": "npm version patch && npm run push",
-    "release:minor": "npm version minor && npm run push",
-    "release:major": "npm version major && npm run push",
-    "push": "git push origin --tags && npm run changelog && git push origin",
-    "changelog": "github_changelog_generator && git add CHANGELOG.md && git commit -am \"Updating changelog\"",
     "lint": "semistandard \"lib/**/*.js\" --fix",
     "mocha": "mocha ./test/*.test.js",
     "test": "npm run lint && nyc npm run mocha"
@@ -43,25 +41,15 @@
     ]
   },
   "dependencies": {
-    "async": "^3.0.1",
     "debug": "^4.1.1",
-    "onigasm": "^2.2.5",
+    "oniguruma-to-es": "^4.3.6",
     "universalify": "^0.2.0"
   },
   "devDependencies": {
     "chai": "^4.2.0",
     "husky": "^4.2.3",
-    "mocha": "^8.1.1",
+    "mocha": "^11.8.0",
     "nyc": "^15.0.0",
-    "oniguruma": "^7.2.0",
     "semistandard": "^14.0.0"
-  },
-  "peerDependencies": {
-    "oniguruma": "^7.2.0"
-  },
-  "peerDependenciesMeta": {
-    "oniguruma": {
-      "optional": true
-    }
   }
 }

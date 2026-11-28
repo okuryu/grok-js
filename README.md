@@ -14,12 +14,6 @@ This is a templating library that helps reusing existing regular expressions and
 npm install @okuryu/grok-js
 ```
 
-By default, grok-js runs using WebAssembly-based [onigasm](https://github.com/zikaari/onigasm). If you have problems with onigasm and want to use [oniguruma](https://github.com/atom/node-oniguruma) instead of onigasm, install oniguruma as follows.
-
-```
-npm install @okuryu/grok-js oniguruma
-```
-
 ## Quick start
 
 Following simple snippet
@@ -30,8 +24,6 @@ import grok from'@okuryu/grok-js';
 const p = '%{IP:client} \\[%{TIMESTAMP_ISO8601:timestamp}\\] "%{WORD:method} %{URIHOST:site}%{URIPATHPARAM:url}" %{INT:code} %{INT:request} %{INT:response} - %{NUMBER:took} \\[%{DATA:cache}\\] "%{DATA:mtag}" "%{DATA:agent}"';
 const str = '203.35.135.165 [2016-03-15T12:42:04+11:00] "GET memz.co/cloud/" 304 962 0 - 0.003 [MISS] "-" "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_10_5) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/48.0.2564.116 Safari/537.36"';
 
-await grok.init();
-
 grok.loadDefault((err, patterns) => {
   if (err) {
     console.error(err);
@@ -40,14 +32,7 @@ grok.loadDefault((err, patterns) => {
 
   const pattern = patterns.createPattern(p);
 
-  pattern.parse(str, (err, obj) => {
-    if (err) {
-      console.error(err);
-      return;
-    }
-
-    console.log(obj);
-  });
+  console.log(pattern.parseSync(str));
 });
 ```
 
@@ -84,8 +69,6 @@ import grok from '@okuryu/grok-js';
 const p = '%{IP:client} \\[%{TIMESTAMP_ISO8601:timestamp}\\] "%{WORD:method} %{URIHOST:site}%{URIPATHPARAM:url}" %{INT:code} %{INT:request} %{INT:response} - %{NUMBER:took} \\[%{DATA:cache}\\] "%{DATA:mtag}" "%{DATA:agent}"';
 const str = '203.35.135.165 [2016-03-15T12:42:04+11:00] "GET memz.co/cloud/" 304 962 0 - 0.003 [MISS] "-" "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_10_5) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/48.0.2564.116 Safari/537.36"';
 
-await grok.init();
-
 try {
   const patterns = grok.loadDefaultSync();
   const pattern = patterns.createPattern(p);
@@ -106,10 +89,8 @@ import grok from'@okuryu/grok-js';
 const p = '%{IP:client} \\[%{TIMESTAMP_ISO8601:timestamp}\\] "%{WORD:method} %{URIHOST:site}%{URIPATHPARAM:url}" %{INT:code} %{INT:request} %{INT:response} - %{NUMBER:took} \\[%{DATA:cache}\\] "%{DATA:mtag}" "%{DATA:agent}"';
 const str = '203.35.135.165 [2016-03-15T12:42:04+11:00] "GET memz.co/cloud/" 304 962 0 - 0.003 [MISS] "-" "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_10_5) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/48.0.2564.116 Safari/537.36"';
 
-await grok.init();
-
 grok.loadDefault().then(patterns => {
-  return patterns.createPattern(p).parse(str);
+  return patterns.createPattern(p).parseSync(str);
 }).then(obj => {
   console.log(obj);
 }).catch(err => {
@@ -119,15 +100,13 @@ grok.loadDefault().then(patterns => {
 
 ## API
 
-* **init()** - Load the WebAssembly file. This must be called at the beginning of the application.
-
 * **loadDefault([loadModules,] callback)** - creates new pattern collection including all built-in patterns from `./patterns` folder. By providing *loadModules* parameter you can limit number of loaded patterns: `loadDefault(['grok-patterns'] ,...);`. Callback receives *patterns* collection filled in with default templates: `function(err, patterns)`.
 
 * **loadDefaultSync([loadModules])** - creates new default pattern collection and returns it `GrokCollection`.
 
 * **new GrokCollection()** - creates a new empty pattern collection.
 
-* **GrokCollection.createPattern(expression, [id])** - creates new pattern and adds it to the collection. Find out more about pattern syntax [here](http://logstash.net/docs/1.4.2/filters/grok) and about regular expression syntax [here](http://www.geocities.jp/kosako3/oniguruma/doc/RE.txt)
+* **GrokCollection.createPattern(expression, [id])** - creates new pattern and adds it to the collection. Find out more about pattern syntax [here](http://logstash.net/docs/1.4.2/filters/grok) and about regular expression syntax [here](http://www.geocities.jp/kosako3/oniguruma/doc/RE.txt). Patterns are converted to native JavaScript `RegExp` by [oniguruma-to-es](https://github.com/slevithan/oniguruma-to-es), so only the Oniguruma syntax supported by it is available
 
 * **GrokCollection.getPattern(id)** - returns existing pattern `GrokPattern`
 
@@ -135,9 +114,7 @@ grok.loadDefault().then(patterns => {
 
 * **GrokCollection.loadSync(filePath)** - loads patterns from file and returns number of newly loaded patterns `number`
 
-* **GrokPattern.parse(str, callback)** - parses string using corresponding pattern. Callback function receives optional *error* and resulting object *result*: `function(error, result)`
-
-* **GrokPattern.parseSync(str)** - parses string using corresponding pattern and returns resulting object `object`
+* **GrokPattern.parseSync(str)** - parses string using corresponding pattern and returns resulting object `object`, or `null` if the string does not match. Throws if the pattern is invalid
 
 Find out more about grok-js https://memz.co/parsing-log-files-node-js-regex-grok/ 
 

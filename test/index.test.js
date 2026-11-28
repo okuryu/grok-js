@@ -2,16 +2,10 @@ const expect = require('chai').expect;
 const grok = require('../lib');
 const path = require('path');
 
-const testParse = (p, str, expected, done) => {
-  grok.loadDefault((err, patterns) => {
-    expect(err).to.be.null;
+const testParse = (p, str, expected) => {
+  const patterns = grok.loadDefaultSync();
 
-    patterns.createPattern(p).parse(str, (err, result) => {
-      expect(err).to.be.null;
-      expect(result).to.be.eql(expected);
-      done();
-    });
-  });
+  expect(patterns.createPattern(p).parseSync(str)).to.be.eql(expected);
 };
 
 describe('grok', () => {
@@ -25,66 +19,70 @@ describe('grok', () => {
 
       expect(isDone, 'was done immediately after return').to.be.false;
     });
+
+    it('resolves with a collection of all default patterns', async () => {
+      const patterns = await grok.loadDefault();
+
+      expect(patterns).to.be.instanceOf(grok.GrokCollection);
+      expect(patterns.count()).to.equal(grok.loadDefaultSync().count());
+    });
+
+    it('calls back with a collection of all default patterns', done => {
+      grok.loadDefault((err, patterns) => {
+        expect(err).to.be.null;
+        expect(patterns.count()).to.equal(grok.loadDefaultSync().count());
+        done();
+      });
+    });
+
+    it('loads only the given modules', async () => {
+      const expected = grok.loadDefaultSync(['grok-patterns']).count();
+      const patterns = await grok.loadDefault(['grok-patterns']);
+
+      expect(expected).to.be.above(0).and.below(grok.loadDefaultSync().count());
+      expect(patterns.count()).to.equal(expected);
+    });
+
+    it('calls back with only the given modules', done => {
+      grok.loadDefault(['grok-patterns'], (err, patterns) => {
+        expect(err).to.be.null;
+        expect(patterns.count()).to.equal(grok.loadDefaultSync(['grok-patterns']).count());
+        done();
+      });
+    });
   });
 
   describe('#parseSync()', () => {
     it('returns null when a parse fails', () => {
       const patterns = grok.loadDefaultSync();
       const pattern = patterns.createPattern('%{WORD:verb} %{WORD:adjective}');
-      const result = pattern.parseSync('test');
 
-      expect(result).to.be.null;
-    });
-  });
-
-  describe('#parse()', () => {
-    it('is asynchronous', done => {
-      grok.loadDefault((err, patterns) => {
-        expect(err).to.be.null;
-
-        const pattern = patterns.createPattern('%{WORD:verb}');
-        let isDone = false;
-
-        pattern.parse('test', err => {
-          expect(err).to.be.null;
-
-          isDone = true;
-        });
-
-        expect(isDone).to.be.false;
-        done();
-      });
+      expect(pattern.parseSync('test')).to.be.null;
     });
 
-    it('returns null when a parse fails', done => {
-      grok.loadDefault((err, patterns) => {
-        expect(err).to.be.null;
+    it('parses to attributes with uppercase in their names', () => {
+      const patterns = grok.loadDefaultSync();
+      const pattern = patterns.createPattern('%{WORD:verb} %{WORD:testVariable}');
 
-        const pattern = patterns.createPattern('%{WORD:verb} %{WORD:adjective}');
-
-        pattern.parse('test', (err, result) => {
-          expect(err).to.not.exist;
-          expect(result).to.be.null;
-          done();
-        });
-      });
+      expect(pattern.parseSync('test worp')).to.deep.equal({ verb: 'test', testVariable: 'worp' });
     });
 
-    it('parses to attributes with uppercase in their names', done => {
-      grok.loadDefault((err, patterns) => {
-        expect(err).to.be.null;
+    it('returns the same result when a pattern is reused, even with \\G', () => {
+      const patterns = grok.loadDefaultSync();
+      const pattern = patterns.createPattern('\\G(?<word>[a-z]+)');
 
-        const pattern = patterns.createPattern('%{WORD:verb} %{WORD:testVariable}');
-
-        pattern.parse('test worp', (err, result) => {
-          expect(err).to.not.exist;
-          expect(result).to.deep.equal({ verb: 'test', testVariable: 'worp' });
-          done();
-        });
-      });
+      expect(pattern.parseSync('test')).to.deep.equal({ word: 'test' });
+      expect(pattern.parseSync('test')).to.deep.equal({ word: 'test' });
     });
 
-    it('should parse a simple custom pattern', done => {
+    it('throws when the pattern is invalid', () => {
+      const patterns = grok.loadDefaultSync();
+      const pattern = patterns.createPattern('(unclosed');
+
+      expect(() => pattern.parseSync('test')).to.throw();
+    });
+
+    it('should parse a simple custom pattern', () => {
       const p = '(?<verb>\\w+)\\s+(?<url>/\\w+)';
       const str = 'DELETE /ping HTTP/1.1';
       const expected = {
@@ -92,10 +90,10 @@ describe('grok', () => {
         url: '/ping'
       };
 
-      testParse(p, str, expected, done);
+      testParse(p, str, expected);
     });
 
-    it('should parse a pattern with some default patterns', done => {
+    it('should parse a pattern with some default patterns', () => {
       const p = '%{WORD:verb} %{URIPATH:url}';
       const str = 'DELETE /ping HTTP/1.1';
       const expected = {
@@ -103,10 +101,10 @@ describe('grok', () => {
         url: '/ping'
       };
 
-      testParse(p, str, expected, done);
+      testParse(p, str, expected);
     });
 
-    it('should parse a pattern with optional parts correctly #1', done => {
+    it('should parse a pattern with optional parts correctly #1', () => {
       const p = '(?<all>(%{WORD:verb} %{URIPATH:url}|(?<alternative>\\(ALTERNATIVE\\))))';
       const str = 'DELETE /ping HTTP/1.1';
       const expected = {
@@ -115,10 +113,10 @@ describe('grok', () => {
         url: '/ping'
       };
 
-      testParse(p, str, expected, done);
+      testParse(p, str, expected);
     });
 
-    it('should parse a pattern with optional parts correctly #2', done => {
+    it('should parse a pattern with optional parts correctly #2', () => {
       const p = '(?<all>(%{WORD:verb} %{URIPATH:url}|(?<alternative>\\(ALTERNATIVE\\))))';
       const str = '(ALTERNATIVE)';
       const expected = {
@@ -126,10 +124,10 @@ describe('grok', () => {
         alternative: '(ALTERNATIVE)'
       };
 
-      testParse(p, str, expected, done);
+      testParse(p, str, expected);
     });
 
-    it('should parse parts of the default HAPROXYHTTP pattern', done => {
+    it('should parse parts of the default HAPROXYHTTP pattern', () => {
       const p = '(<BADREQ>|(%{WORD:http_verb} (%{URIPROTO:http_proto}://)?(?:%{USER:http_user}(?::[^@]*)?@)?(?:%{URIHOST:http_host})?(?:%{URIPATHPARAM:http_request})?( HTTP/%{NUMBER:http_version})?))';
       const str = 'GET /ping HTTP/1.1';
       const expected = {
@@ -138,10 +136,10 @@ describe('grok', () => {
         http_version: '1.1'
       };
 
-      testParse(p, str, expected, done);
+      testParse(p, str, expected);
     });
 
-    it('should parse the full default HAPROXYHTTP pattern', done => {
+    it('should parse the full default HAPROXYHTTP pattern', () => {
       const p = '%{HAPROXYHTTP:haproxy}';
       const str = 'Aug 17 12:06:27 minion haproxy[3274]: 1.2.3.4:50901 [17/Aug/2015:12:06:27.379] http-in backend_gru/minion_8080 1/0/0/142/265 200 259 - - ---- 0/0/0/0/0 0/0 "GET /ping HTTP/1.1"';
       const expected = {
@@ -186,10 +184,10 @@ describe('grok', () => {
         http_version: '1.1'
       };
 
-      testParse(p, str, expected, done);
+      testParse(p, str, expected);
     });
 
-    it('should parse the sample pattern of the README.md', done => {
+    it('should parse the sample pattern of the README.md', () => {
       const p = '%{IP:client} \\[%{TIMESTAMP_ISO8601:timestamp}\\] "%{WORD:method} %{URIHOST:site}%{URIPATHPARAM:url}" %{INT:code} %{INT:request} %{INT:response} - %{NUMBER:took} \\[%{DATA:cache}\\] "%{DATA:mtag}" "%{DATA:agent}"';
       const str = '65.19.138.33 [2015-05-13T08:04:43+10:00] "GET datasymphony.com.au/ru/feed/" 304 385 0 - 0.140 [HIT] "-" "Feedly/1.0 (+http://www.feedly.com/fetcher.html; like FeedFetcher-Google)"';
       const expected = {
@@ -207,12 +205,14 @@ describe('grok', () => {
         agent: 'Feedly/1.0 (+http://www.feedly.com/fetcher.html; like FeedFetcher-Google)'
       };
 
-      testParse(p, str, expected, done);
+      testParse(p, str, expected);
     });
   });
 });
 
 describe('GrokCollection', () => {
+  const grokPatternsFile = path.resolve(__dirname, '../lib/patterns/grok-patterns');
+
   describe('load', () => {
     it('is asynchronous', () => {
       const coll = new grok.GrokCollection();
@@ -223,6 +223,44 @@ describe('GrokCollection', () => {
       });
 
       expect(isDone, 'was done immediately after return').to.be.false;
+    });
+
+    it('resolves after loading the patterns', async () => {
+      const coll = new grok.GrokCollection();
+
+      await coll.load(grokPatternsFile);
+
+      expect(coll.count()).to.equal(new grok.GrokCollection().loadSync(grokPatternsFile));
+    });
+
+    it('calls back after loading the patterns', done => {
+      const coll = new grok.GrokCollection();
+
+      coll.load(grokPatternsFile, err => {
+        expect(err).to.not.exist;
+        expect(coll.count()).to.be.above(0);
+        done();
+      });
+    });
+
+    it('rejects when the file cannot be read', async () => {
+      const coll = new grok.GrokCollection();
+      let error;
+
+      try {
+        await coll.load(path.join(__dirname, 'does-not-exist'));
+      } catch (err) {
+        error = err;
+      }
+
+      expect(error).to.have.property('code', 'ENOENT');
+    });
+
+    it('passes the error to the callback when the file cannot be read', done => {
+      new grok.GrokCollection().load(path.join(__dirname, 'does-not-exist'), err => {
+        expect(err).to.have.property('code', 'ENOENT');
+        done();
+      });
     });
   });
 

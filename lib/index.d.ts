@@ -1,5 +1,4 @@
 export class GrokPattern {
-  parse(str: string, callback: { (err: any, result: any): any }): any;
   parseSync(str: string): any;
 }
 
@@ -10,8 +9,6 @@ export class GrokCollection {
   loadSync(filePath: string): number;
   count(): number;
 }
-
-export function init(): Promise<void>;
 
 export function loadDefault(loadModulesOrCallback?: string[] | string | { (err: any, collection: GrokCollection): any }, callback?: { (err: any, collection: GrokCollection): any }): any;
 
