@@ -1,6 +1,6 @@
 # grok-js
 
-> [!INFO]
+> [!TIP]
 > This is a fork of [`grok-js`](https://github.com/honzahommer/grok-js), which itself is a fork of [`node-grok`](https://github.com/Beh01der/node-grok). `grok-js` has the issue of having unnecessary dependencies, but since there are no signs that the proposed fixes will be incorporated ([honzahommer/grok-js#36](https://github.com/honzahommer/grok-js/pull/36)), I decided to fork `grok-js`. All three of these implementations are released under the ISC license.
 >
 > Functionally, it is no different from `grok-js`, but it uses [`oniguruma-to-es`](https://github.com/slevithan/oniguruma-to-es) as the regular expression engine instead of the [`oniguruma`](https://github.com/atom/node-oniguruma) add-on implementation. Please note that regular expression processing is not fully compatible with `oniguruma`.
