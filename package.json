@@ -23,9 +23,10 @@
     "grok",
     "logstash"
   ],
-  "author": "Andrey Chausenko",
+  "author": "Andrey Chausenko <andrey.chausenko@gmail.com>",
   "contributors": [
-    "Honza Hommer <honza@hommer.cz>"
+    "Honza Hommer <honza@hommer.cz>",
+    "Ryuichi Okumura <okuryu@okuryu.com>"
   ],
   "license": "ISC",
   "dependencies": {

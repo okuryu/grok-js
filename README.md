@@ -1,51 +1,46 @@
 # grok-js
 
-> Fork of https://github.com/Beh01der/node-grok
+> [!TIP]
+> This is a fork of [`grok-js`](https://github.com/honzahommer/grok-js), which itself is a fork of [`node-grok`](https://github.com/Beh01der/node-grok). `grok-js` has the issue of having unnecessary dependencies, but since there are no signs that the proposed fixes will be incorporated ([honzahommer/grok-js#36](https://github.com/honzahommer/grok-js/pull/36)), I decided to fork `grok-js`. All three of these implementations are released under the ISC license.
+>
+> Functionally, it is no different from `grok-js`, but it uses [`oniguruma-to-es`](https://github.com/slevithan/oniguruma-to-es) as the regular expression engine instead of the [`oniguruma`](https://github.com/atom/node-oniguruma) add-on implementation. Please note that regular expression processing is not fully compatible with `oniguruma`.
 
 This library is inspired by logstash grok filter but it's not a port of it.
 
-More details about usage and implementation here https://memz.co/parsing-log-files-node-js-regex-grok/
-
-This is a templating library that helps reusing existing regular expressions and constructing new, more complex one. The primary goal was to help parsing and transforming plain text logs into JSON objects (one line => one object) based on provided template. 
+This is a templating library that helps reuse existing regular expressions and construct new, more complex ones. The primary goal is to help parse and transform plain text logs into JSON objects (one line => one object) based on the provided template.
 
 ## Install
 
-```
+```bash
 npm install @okuryu/grok-js
 ```
 
-## Quick start
-
-Following simple snippet
+## Quick Start
 
 ```javascript
-import grok from'@okuryu/grok-js';
+import grok from '@okuryu/grok-js';
 
 const p = '%{IP:client} \\[%{TIMESTAMP_ISO8601:timestamp}\\] "%{WORD:method} %{URIHOST:site}%{URIPATHPARAM:url}" %{INT:code} %{INT:request} %{INT:response} - %{NUMBER:took} \\[%{DATA:cache}\\] "%{DATA:mtag}" "%{DATA:agent}"';
 const str = '203.35.135.165 [2016-03-15T12:42:04+11:00] "GET memz.co/cloud/" 304 962 0 - 0.003 [MISS] "-" "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_10_5) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/48.0.2564.116 Safari/537.36"';
 
-grok.loadDefault((err, patterns) => {
-  if (err) {
+async function main() {
+  try {
+    const patterns = await grok.loadDefault();
+    const pattern = patterns.createPattern(p);
+    const obj = pattern.parseSync(str);
+    console.log(obj);
+  } catch (err) {
     console.error(err);
-    return;
   }
+}
 
-  const pattern = patterns.createPattern(p);
-
-  console.log(pattern.parseSync(str));
-});
+main();
 ```
 
-will transform string
-
-```
-203.35.135.165 [2016-03-15T12:42:04+11:00] "GET memz.co/cloud/" 304 962 0 - 0.003 [MISS] "-" "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_10_5) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/48.0.2564.116 Safari/537.36"
-```
-
-into object
+Results:
 
 ```json
-{ 
+{
   "client": "203.35.135.165",
   "timestamp": "2016-03-15T12:42:04+11:00",
   "method": "GET",
@@ -57,11 +52,30 @@ into object
   "took": "0.003",
   "cache": "MISS",
   "mtag": "-",
-  "agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_10_5) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/48.0.2564.116 Safari/537.36" 
+  "agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_10_5) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/48.0.2564.116 Safari/537.36"
 }
 ```
 
-## Synchronous version of code
+Callback style:
+
+```javascript
+import grok from '@okuryu/grok-js';
+
+const p = '%{IP:client} \\[%{TIMESTAMP_ISO8601:timestamp}\\] "%{WORD:method} %{URIHOST:site}%{URIPATHPARAM:url}" %{INT:code} %{INT:request} %{INT:response} - %{NUMBER:took} \\[%{DATA:cache}\\] "%{DATA:mtag}" "%{DATA:agent}"';
+const str = '203.35.135.165 [2016-03-15T12:42:04+11:00] "GET memz.co/cloud/" 304 962 0 - 0.003 [MISS] "-" "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_10_5) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/48.0.2564.116 Safari/537.36"';
+
+grok.loadDefault((err, patterns) => {
+  if (err) {
+    console.error(err);
+    return;
+  }
+  const pattern = patterns.createPattern(p);
+  const obj = pattern.parseSync(str);
+  console.log(obj);
+});
+```
+
+Synchronous style:
 
 ```javascript
 import grok from '@okuryu/grok-js';
@@ -72,30 +86,11 @@ const str = '203.35.135.165 [2016-03-15T12:42:04+11:00] "GET memz.co/cloud/" 304
 try {
   const patterns = grok.loadDefaultSync();
   const pattern = patterns.createPattern(p);
-
-  console.log(pattern.parseSync(str));
+  const obj = pattern.parseSync(str);
+  console.log(obj);
 } catch (err) {
   console.error(err);
 }
-```
-
-## Promises
-
-Experimental
-
-```javascript
-import grok from'@okuryu/grok-js';
-
-const p = '%{IP:client} \\[%{TIMESTAMP_ISO8601:timestamp}\\] "%{WORD:method} %{URIHOST:site}%{URIPATHPARAM:url}" %{INT:code} %{INT:request} %{INT:response} - %{NUMBER:took} \\[%{DATA:cache}\\] "%{DATA:mtag}" "%{DATA:agent}"';
-const str = '203.35.135.165 [2016-03-15T12:42:04+11:00] "GET memz.co/cloud/" 304 962 0 - 0.003 [MISS] "-" "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_10_5) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/48.0.2564.116 Safari/537.36"';
-
-grok.loadDefault().then(patterns => {
-  return patterns.createPattern(p).parseSync(str);
-}).then(obj => {
-  console.log(obj);
-}).catch(err => {
-  console.log(err);
-})
 ```
 
 ## API
@@ -115,23 +110,3 @@ grok.loadDefault().then(patterns => {
 * **GrokCollection.loadSync(filePath)** - loads patterns from file and returns number of newly loaded patterns `number`
 
 * **GrokPattern.parseSync(str)** - parses string using corresponding pattern and returns resulting object `object`, or `null` if the string does not match. Throws if the pattern is invalid
-
-Find out more about grok-js https://memz.co/parsing-log-files-node-js-regex-grok/ 
-
-## License 
-
-**ISC License (ISC)**
-
-Copyright (c) 2019, Andrey Chausenko <andrey.chausenko@gmail.com>
-
-Permission to use, copy, modify, and/or distribute this software for any
-purpose with or without fee is hereby granted, provided that the above
-copyright notice and this permission notice appear in all copies.
-
-THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
-WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
-MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
-ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
-WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
-ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
-OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
